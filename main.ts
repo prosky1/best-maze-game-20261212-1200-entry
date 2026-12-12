@@ -22,7 +22,9 @@ const caps: DossierCaps = {
 };
 
 try {
-  writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
+  const dossier = buildDossier(out, caps);
+  writeFileSync(join(out, 'dossier.json'), dossier);
+  console.log('dossier bytes:', Buffer.byteLength(dossier));
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   console.error(refusalReport(out, 'game', caps, err));

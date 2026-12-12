@@ -13,8 +13,8 @@ import { stageShot } from './screenshot-scenes.js';
 const CELL = 48;
 const PLAY_W = 800;
 const PANEL_X = 800;
-const VIEW_W = 15;
-const VIEW_H = 11;
+const VIEW_W = 17;
+const VIEW_H = 15;
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -50,6 +50,11 @@ const game = {
   particles: [],
   muted: false,
   levelTimes: [],
+  levelSteps: [],
+  levelPearls: [],
+  levelCharted: [],
+  mapCharted: 0,
+  levelStartSteps: 0,
   totalSteps: 0,
   totalPearlsAll: 0,
   grade: '',
@@ -99,7 +104,7 @@ function toggleMute() {
 
 function restartLevel() {
   if (game.state === 'play') loadLevel(game.levelIndex, game.seed);
-  else if (game.state === 'final') { game.seed = Math.floor(Math.random()*1e9); game.levelIndex=0; game.score=0; game.steps=0; game.time=0; game.totalPearlsAll=0; game.state='title'; }
+  else if (game.state === 'final') { game.seed = Math.floor(Math.random()*1e9); game.levelIndex=0; game.score=0; game.steps=0; game.time=0; game.totalPearlsAll=0; game.levelTimes=[]; game.levelSteps=[]; game.levelPearls=[]; game.levelCharted=[]; game.mapCharted=0; game.state='title'; }
 }
 
 function advance() {
@@ -116,6 +121,11 @@ function startGame() {
   game.steps = 0;
   game.time = 0;
   game.totalPearlsAll = 0;
+  game.levelTimes = [];
+  game.levelSteps = [];
+  game.levelPearls = [];
+  game.levelCharted = [];
+  game.mapCharted = 0;
   loadLevel(0, game.seed);
   game.state = 'play';
 }
@@ -139,6 +149,7 @@ function loadLevel(index, seed) {
   game.deepCooldown = 0;
   game.particles = [];
   game.levelStart = game.time;
+  game.levelStartSteps = game.steps;
   chartCell(game.maze, game.explored, Math.floor(game.keeper.x), Math.floor(game.keeper.y), 2);
   // self-test log (once)
   if (index === 0 && !window.__tested) {
@@ -169,6 +180,7 @@ function finishGame() {
   else if (totalTime < 260) grade = 'B';
   else grade = 'C';
   game.grade = grade;
+  if (game.levelCharted.length) game.mapCharted = Math.round(game.levelCharted.reduce((a,b)=>a+b,0)/game.levelCharted.length);
   game.state = 'final';
 }
 
@@ -369,6 +381,10 @@ function update(dt) {
     // level complete
     const levelTime = game.time - game.levelStart;
     game.levelTimes.push(levelTime);
+    game.levelSteps.push(Math.floor(game.steps) - Math.floor(game.levelStartSteps));
+    game.levelPearls.push(game.pearls);
+    const pct = Math.floor(game.explored.size / countFloor(maze) * 100);
+    game.levelCharted.push(pct);
     game.state = 'levelresult';
     audio.fanfare();
     spawnParticles(maze.exit.x + 0.5, maze.exit.y + 0.5, 30, '#ffd24d');
@@ -415,6 +431,32 @@ function render() {
   drawPlay();
 }
 
+function drawExitIndicator(ctx, game, maze, camX, camY) {
+  const ex = maze.exit.x + 0.5;
+  const ey = maze.exit.y + 0.5;
+  const sx = (ex - camX) * CELL;
+  const sy = (ey - camY) * CELL;
+  if (sx >= 20 && sx <= PLAY_W - 20 && sy >= 20 && sy <= 720 - 20) return;
+  const cx = PLAY_W / 2, cy = 360;
+  const ang = Math.atan2(sy - cy, sx - cx);
+  const rx = (PLAY_W / 2 - 50) / Math.max(0.001, Math.abs(Math.cos(ang)));
+  const ry = (360 - 50) / Math.max(0.001, Math.abs(Math.sin(ang)));
+  const r = Math.min(rx, ry);
+  const ax = cx + Math.cos(ang) * r;
+  const ay = cy + Math.sin(ang) * r;
+  ctx.save();
+  ctx.translate(ax, ay);
+  ctx.rotate(ang);
+  ctx.fillStyle = '#ffd24d';
+  ctx.beginPath();
+  ctx.moveTo(18, 0);
+  ctx.lineTo(-10, 10);
+  ctx.lineTo(-10, -10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawPlay() {
   const maze = game.maze;
   if (!maze) return;
@@ -427,7 +469,6 @@ function drawPlay() {
   ctx.beginPath();
   ctx.rect(0, 0, PLAY_W, 720);
   ctx.clip();
-  ctx.translate(-camX * CELL, -camY * CELL);
   drawFloor(ctx, maze, camX, camY, CELL);
   drawWalls(ctx, maze, camX, camY, CELL);
   drawWater(ctx, maze, tide.index, game.time, camX, camY, CELL);
@@ -446,21 +487,54 @@ function drawPlay() {
 
   // HUD top
   drawHud(ctx, game, game.levelIndex + 1, LEVELS.length);
-  // tide gauge in right panel top
-  drawTideGauge(ctx, tide, PANEL_X + 20, 80, 240, 60);
 
   // right panel background
   ctx.fillStyle = '#0d1a2e';
   ctx.fillRect(PANEL_X, 0, 480, 720);
+
+  // tide gauge big on top
+  drawTideGauge(ctx, tide, PANEL_X + 20, 20, 440, 120);
+
+  // minimap fills panel width, sized to maze aspect
+  const mmSize = 440;
+  const mmH = Math.round(mmSize * maze.rows / maze.cols);
+  const mmX = PANEL_X + 20;
+  const mmY = 160;
   ctx.fillStyle = '#e8d9b0';
   ctx.font = 'bold 16px system-ui';
   ctx.textAlign = 'left';
-  ctx.fillText('MAP', PANEL_X + 20, 30);
+  ctx.fillText('MAP', mmX, mmY - 12);
+  drawMinimap(ctx, maze, game, mmX, mmY, mmSize, mmH);
   const pct = game.explored.size / countFloor(maze) * 100;
   ctx.fillStyle = '#fff';
+  ctx.font = 'bold 16px system-ui';
+  ctx.fillText(`MAP ${Math.floor(pct)}% CHARTED`, mmX, mmY + mmH + 24);
+  // score
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 18px system-ui';
+  ctx.fillText(`SCORE ${game.score}`, mmX, mmY + mmH + 52);
+  // legend
+  const ly = mmY + mmH + 80;
   ctx.font = '14px system-ui';
-  ctx.fillText(`MAP ${Math.floor(pct)}% CHARTED`, PANEL_X + 20, 170);
-  drawMinimap(ctx, maze, game, PANEL_X + 20, 200, 240);
+  const legend = [
+    { color: '#4fc3f7', label: 'keeper' },
+    { color: '#ffd24d', label: 'exit' },
+    { color: '#f2c94c', label: 'pearl' },
+    { color: '#e5534b', label: 'lever + gate' },
+  ];
+  let yy = ly;
+  for (const l of legend) {
+    ctx.fillStyle = l.color;
+    ctx.fillRect(mmX, yy, 14, 14);
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'left';
+    ctx.fillText(l.label, mmX + 22, yy + 12);
+    yy += 20;
+  }
+  ctx.textAlign = 'left';
+
+  // exit direction indicator
+  drawExitIndicator(ctx, game, maze, camX, camY);
 
   // message
   if (game.message) {
@@ -498,7 +572,7 @@ function drawTitle() {
   ctx.fillText('THE ONE RULE', 640, 230);
   const swatches = [
     { color: '#8a7a5a', label: 'DRY — fast' },
-    { color: 'rgba(40,120,200,0.35)', label: 'SHALLOW — wade 2.3' },
+    { color: 'rgba(40,120,200,0.35)', label: 'SHALLOW — wade, slow' },
     { color: 'rgba(40,120,200,0.6)', label: 'TOO DEEP — swept back' },
   ];
   let sx = 360;
@@ -577,23 +651,42 @@ function drawLevelResult() {
 }
 
 function drawFinal() {
+  // card
   ctx.fillStyle = '#0a1628';
   ctx.fillRect(0,0,1280,720);
+  ctx.fillStyle = 'rgba(20,30,50,0.9)';
+  ctx.fillRect(340, 80, 600, 560);
+  ctx.strokeStyle = '#d4a017';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(340, 80, 600, 560);
   ctx.fillStyle = '#fff';
-  ctx.font = 'bold 48px system-ui';
+  ctx.font = 'bold 40px system-ui';
   ctx.textAlign = 'center';
-  ctx.fillText('RESULTS', 640, 140);
-  ctx.font = 'bold 60px system-ui';
+  ctx.fillText('RESULTS', 640, 130);
+  ctx.font = 'bold 72px system-ui';
   ctx.fillStyle = '#d4a017';
-  ctx.fillText(game.grade, 640, 230);
+  ctx.fillText(game.grade, 640, 220);
   ctx.fillStyle = '#fff';
-  ctx.font = '22px system-ui';
-  ctx.fillText(`Total time: ${game.time.toFixed(1)}s`, 640, 300);
-  ctx.fillText(`Total steps: ${Math.floor(game.steps)}`, 640, 330);
-  ctx.fillText(`Total pearls: ${game.totalPearlsAll}`, 640, 360);
+  ctx.font = 'bold 22px system-ui';
+  ctx.fillText(`Score: ${game.score}`, 640, 270);
+  ctx.font = '20px system-ui';
+  ctx.fillText(`Total time: ${game.time.toFixed(1)}s`, 640, 310);
+  ctx.fillText(`Total steps: ${Math.floor(game.steps)}`, 640, 340);
+  ctx.fillText(`Pearls: ${game.totalPearlsAll}`, 640, 370);
+  ctx.fillText(`Map charted: ${game.mapCharted}%`, 640, 400);
+  // per-level lines
+  ctx.font = '16px system-ui';
+  ctx.fillStyle = '#9cc';
+  let yy = 450;
+  for (let i = 0; i < game.levelTimes.length; i++) {
+    const t = game.levelTimes[i] ?? 0;
+    const st = game.levelSteps[i] ?? 0;
+    ctx.fillText(`Level ${i + 1}: ${t.toFixed(1)}s  ${st} steps`, 640, yy);
+    yy += 22;
+  }
   ctx.fillStyle = '#9cc';
   ctx.font = '18px system-ui';
-  ctx.fillText('R to play again (new seed)', 640, 460);
+  ctx.fillText('R to play again (new seed)', 640, 600);
 }
 
 // --- loop ---

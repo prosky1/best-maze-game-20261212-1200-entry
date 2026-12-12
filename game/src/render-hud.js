@@ -1,27 +1,52 @@
 export function drawTideGauge(ctx, tide, x, y, w, h) {
   const phases = ['EBB', 'RISING', 'FLOOD', 'FALLING'];
   const colors = ['#4a9', '#d9a', '#c33', '#69c'];
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  // panel box
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 2;
   ctx.strokeRect(x, y, w, h);
-  const phaseW = w / 4;
-  for (let i = 0; i < 4; i++) {
-    ctx.fillStyle = i === tide.index ? colors[i] : 'rgba(255,255,255,0.12)';
-    ctx.fillRect(x + i * phaseW + 2, y + 2, phaseW - 4, h - 4);
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 12px system-ui';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(phases[i], x + i * phaseW + phaseW / 2, y + h / 2 - 6);
-  }
-  // countdown
+  // phase word big
+  ctx.fillStyle = colors[tide.index];
+  ctx.font = 'bold 40px system-ui';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText(tide.phase, x + 16, y + 12);
+  // seconds to next turn
   ctx.fillStyle = '#fff';
-  ctx.font = 'bold 18px system-ui';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'bottom';
-  ctx.fillText(tide.phase + '  ' + Math.ceil(tide.remaining) + 's', x + w / 2, y - 4);
+  ctx.font = 'bold 20px system-ui';
+  ctx.textAlign = 'right';
+  ctx.fillText(Math.ceil(tide.remaining) + 's to turn', x + w - 16, y + 24);
+  // water level bar fills toward FLOOD
+  const levels = [0, 0.33, 1, 0.66];
+  const lvl = levels[tide.index];
+  const barX = x + 16;
+  const barY = y + 64;
+  const barW = w - 32;
+  const barH = 24;
+  ctx.fillStyle = 'rgba(255,255,255,0.15)';
+  ctx.fillRect(barX, barY, barW, barH);
+  ctx.fillStyle = colors[tide.index];
+  ctx.fillRect(barX, barY, barW * lvl, barH);
+  ctx.strokeStyle = '#fff';
+  ctx.strokeRect(barX, barY, barW, barH);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px system-ui';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('EBB', barX + 4, barY + barH / 2);
+  ctx.textAlign = 'right';
+  ctx.fillText('FLOOD', barX + barW - 4, barY + barH / 2);
+  // phase markers
+  const pw = barW / 4;
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  for (let i = 1; i < 4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(barX + i * pw, barY);
+    ctx.lineTo(barX + i * pw, barY + barH);
+    ctx.stroke();
+  }
 }
 
 export function drawHud(ctx, game, levelNum, totalLevels) {

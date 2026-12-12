@@ -147,21 +147,21 @@ export function drawKeeper(ctx, game, camX, camY, cell, time) {
   const sx = (game.keeper.x - camX) * cell;
   const sy = (game.keeper.y - camY) * cell;
   // lantern glow
-  const grad = ctx.createRadialGradient(sx, sy, 0, sx, sy, cell * 1.6);
+  const grad = ctx.createRadialGradient(sx, sy, 0, sx, sy, cell * 2.0);
   grad.addColorStop(0, 'rgba(255,220,120,0.35)');
   grad.addColorStop(1, 'rgba(255,220,120,0)');
   ctx.fillStyle = grad;
   ctx.beginPath();
-  ctx.arc(sx, sy, cell * 1.6, 0, Math.PI * 2);
+  ctx.arc(sx, sy, cell * 2.0, 0, Math.PI * 2);
   ctx.fill();
   // body
   ctx.fillStyle = '#4fc3f7';
   ctx.beginPath();
-  ctx.arc(sx, sy, cell * 0.35, 0, Math.PI * 2);
+  ctx.arc(sx, sy, cell * 0.5, 0, Math.PI * 2);
   ctx.fill();
   // lantern
   ctx.fillStyle = '#ffd24d';
   ctx.beginPath();
-  ctx.arc(sx + cell * 0.15, sy - cell * 0.1, cell * 0.12, 0, Math.PI * 2);
+  ctx.arc(sx + cell * 0.18, sy - cell * 0.12, cell * 0.16, 0, Math.PI * 2);
   ctx.fill();
 }
