@@ -52,7 +52,11 @@ export function drawWalls(ctx, maze, camX, camY, cell) {
       const sy = (y - camY) * cell;
       if (g && g.open) continue; // opened gate no wall
       // wall body
-      ctx.fillStyle = '#1a2233';
+      if (g && !g.open) {
+        ctx.fillStyle = '#5a2a2a';
+      } else {
+        ctx.fillStyle = '#1a2233';
+      }
       ctx.fillRect(sx, sy, cell, cell);
       // lit top edge
       ctx.fillStyle = 'rgba(120,150,180,0.5)';
@@ -60,6 +64,13 @@ export function drawWalls(ctx, maze, camX, camY, cell) {
       // stone texture
       ctx.fillStyle = 'rgba(255,255,255,0.04)';
       ctx.fillRect(sx + 2, sy + 6, cell - 4, 2);
+      if (g && !g.open) {
+        ctx.fillStyle = '#ffd24d';
+        ctx.font = 'bold 18px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(g.id), sx + cell/2, sy + cell/2);
+      }
     }
   }
 }

@@ -61,9 +61,9 @@ export function stageShot(name, game) {
   }
   if (name === 'gate') {
     const cfg = LEVELS[1];
-    const maze = generateMaze(7, cfg);
+    const maze = generateMaze(34, cfg);
     game.maze = maze;
-    game.seed = 7;
+    game.seed = 34;
     game.levelIndex = 1;
     game.explored = new Set();
     game.trail = [];
@@ -76,15 +76,15 @@ export function stageShot(name, game) {
     game.levelStartSteps = 0;
     game.tideTime = 4;
     game.state = 'play';
-    // place keeper beside first lever, gate open
     if (maze.gates.length) {
       const g = maze.gates[0];
+      g.open = false;
       game.keeper = { x: g.lever.x + 0.5, y: g.lever.y + 0.5 };
-      g.open = true;
     } else {
       game.keeper = { x: 1.5, y: 1.5 };
     }
     chartCell(maze, game.explored, Math.floor(game.keeper.x), Math.floor(game.keeper.y), 5);
+    if (maze.gates.length) chartCell(maze, game.explored, maze.gates[0].wall.x, maze.gates[0].wall.y, 2);
     for (let y = 0; y < maze.rows; y++) for (let x = 0; x < maze.cols; x++) if (maze.tiles[y][x]===1 && (x+y)%2===0) game.explored.add(x+','+y);
     game.lastDry = { x: game.keeper.x, y: game.keeper.y };
     game.message = 'LEVER 1 OPENS GATE 1';

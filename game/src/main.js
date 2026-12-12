@@ -472,6 +472,17 @@ function drawPlay() {
   drawFloor(ctx, maze, camX, camY, CELL);
   drawWalls(ctx, maze, camX, camY, CELL);
   drawWater(ctx, maze, tide.index, game.time, camX, camY, CELL);
+  // numbered levers
+  for (const g of maze.gates) {
+    const sx = (g.lever.x - camX) * CELL;
+    const sy = (g.lever.y - camY) * CELL;
+    if (sx < 0 || sy < 0 || sx > PLAY_W - CELL || sy > 720 - CELL) continue;
+    ctx.fillStyle = '#ffd24d';
+    ctx.font = 'bold 16px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(g.id), sx + CELL/2, sy + CELL/2);
+  }
   drawExit(ctx, maze, camX, camY, CELL, game.time);
   drawKeeper(ctx, game, camX, camY, CELL, game.time);
   // particles
@@ -494,6 +505,8 @@ function drawPlay() {
 
   // tide gauge big on top
   drawTideGauge(ctx, tide, PANEL_X + 20, 20, 440, 120);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
 
   // minimap fills panel width, sized to maze aspect
   const mmSize = 440;
@@ -505,6 +518,7 @@ function drawPlay() {
   ctx.textAlign = 'left';
   ctx.fillText('MAP', mmX, mmY - 12);
   drawMinimap(ctx, maze, game, mmX, mmY, mmSize, mmH);
+  ctx.textAlign = 'left';
   const pct = game.explored.size / countFloor(maze) * 100;
   ctx.fillStyle = '#fff';
   ctx.font = 'bold 16px system-ui';

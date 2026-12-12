@@ -21,8 +21,8 @@ export function drawMinimap(ctx, maze, game, ox, oy, size, height) {
   const mapH = maze.rows * cell;
   const offX = ox + (size - mapW) / 2;
   const offY = oy + (h - mapH) / 2;
-  // parchment background
-  ctx.fillStyle = '#e8d9b0';
+  // dark navy background
+  ctx.fillStyle = '#0d1a2e';
   ctx.fillRect(ox, oy, size, h);
   ctx.strokeStyle = '#6b4f2a';
   ctx.lineWidth = 2;
@@ -31,12 +31,22 @@ export function drawMinimap(ctx, maze, game, ox, oy, size, height) {
   for (let y = 0; y < maze.rows; y++) {
     for (let x = 0; x < maze.cols; x++) {
       const isFloor = maze.tiles[y][x] === 1 || isGateWall(maze, x, y);
-      if (!isFloor) continue;
       const k = x + ',' + y;
-      if (game.explored.has(k)) {
-        ctx.fillStyle = '#7a8fa8';
+      let explored = game.explored.has(k);
+      let wallExplored = false;
+      if (!isFloor) {
+        const nbrs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (const [dx,dy] of nbrs) {
+          const nx = x+dx, ny = y+dy;
+          if (nx<0||ny<0||nx>=maze.cols||ny>=maze.rows) continue;
+          const nf = maze.tiles[ny][nx] === 1 || isGateWall(maze, nx, ny);
+          if (nf && game.explored.has(nx+','+ny)) { wallExplored = true; break; }
+        }
+      }
+      if (isFloor) {
+        ctx.fillStyle = explored ? '#c9b890' : '#0d1a2e';
       } else {
-        ctx.fillStyle = '#14141e';
+        ctx.fillStyle = (explored || wallExplored) ? '#4a5568' : '#0d1a2e';
       }
       ctx.fillRect(offX + x * cell, offY + y * cell, cell + 0.5, cell + 0.5);
     }
